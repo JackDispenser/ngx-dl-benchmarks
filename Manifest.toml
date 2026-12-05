@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "43e785ddcc8f10c13dec76d73fa51600623aba9c"
+project_hash = "f8a7a6f3ff81975c33c6980dab102604b35054de"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1239,6 +1239,12 @@ version = "1.11.0"
 git-tree-sha1 = "4fbbafbc6251b883f4d2705356f3641f3652a7fe"
 uuid = "43287f4e-b6f4-7ad1-bb20-aadabca52c3d"
 version = "1.4.0"
+
+[[deps.QuireLayers]]
+deps = ["ChainRulesCore", "ConcreteStructs", "Lux", "LuxCore", "NNlib", "Random", "Static", "UniversalNumbers"]
+path = "QuireLayers"
+uuid = "59af9d0c-38c0-4a8c-9c10-b77eb2e03162"
+version = "0.1.0"
 
 [[deps.REPL]]
 deps = ["InteractiveUtils", "JuliaSyntaxHighlighting", "Markdown", "Sockets", "StyledStrings", "Unicode"]

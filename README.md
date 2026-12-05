@@ -76,13 +76,13 @@ julia run_benchmark.jl --arithmetic=fp16 --model=resnet18 --dataset=cifar10
 These are the commands run for the associated paper:
 
 ```julia
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=lenet5 --dataset=mnist
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=smalldropoutnin --dataset=emnistbalanced
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=smallbatchnormnin --dataset=emnistbalanced
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=tinyresnet --dataset=cifar10
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=tinysqueezenet --dataset=cifar10
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=microscopicvit --dataset=svhn2
-julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit12_1,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=chimera --dataset=fashionmnist
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=lenet5 --dataset=mnist
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=smalldropoutnin --dataset=emnistbalanced
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=smallbatchnormnin --dataset=emnistbalanced
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=tinyresnet --dataset=cifar10
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=tinysqueezenet --dataset=cifar10
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=microscopicvit --dataset=svhn2
+julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,posit8_2+posit16_2,posit16_2,takum8,takum8+takum16,takum16 --model=chimera --dataset=fashionmnist
 ```
 
 ### Command-Line Options
@@ -95,7 +95,9 @@ julia src/run_benchmark.jl --arithmetic=bf16,bf16+fp32,fp16+fp32,fp32,posit8_2,p
 * `--seed`: random seed
 * `--patience`: Used for early stopping; number of epochs the model will wait for an improvement
 * `--improvement-epsilon`: Used for early stopping; minimum improvement for the model to reset patience
+* `--posit-quires`: Used to decide whether training in a Posit number format will use quires in the model
 * `--workers`: Number of processes training will distribute over
+
 
 Example benchmarking multiple arithmetic types:
 
@@ -119,6 +121,10 @@ results/<model>/<dataset>/log.txt                                # run log / any
 results/<model>/<dataset>/<arithmetic-type>/progress_controller.jld2   # transient checkpoint, deleted once parsed into the CSV
 ```
 
+
+## AI Usage
+
+The custom layer definitions and utilities contained within QuireLayers, as well as the benchmarking tool found in quire_step_timing.jl and the attached slurm command, were produced with Claude Code and subsequently human-reviewed. Claude Code was additionally used for error identification and troubleshooting of human-written code throughout, alongside certain small helper functions (e.g. arith_base_label).
 
 
 ## Contributing

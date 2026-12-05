@@ -56,6 +56,11 @@ function parse_cmdline_args()
                "number of CPU threads minus one."
         arg_type = Int
         default = -1
+
+        "--posit-quires"
+        help = "Uses quire layers for posit arithmetic"
+        arg_type = Bool
+        default = true
     end
     return parse_args(s)
 end
@@ -91,9 +96,10 @@ addprocs(worker_count; env = ["OPENBLAS_NUM_THREADS" => "1"])
 
 @everywhere const RESULTS_DIR = joinpath(dirname(@__DIR__), "results")
 
-# Results subfolder (and CSV "Number_Format" label) for one run
-@everywhere run_label(arith_label::AbstractString, seed::Integer) =
-    seed == 0 ? String(arith_label) : "$(arith_label)/seed$(seed)"
+@everywhere function run_label(arith_label::AbstractString, seed::Integer, quire::Bool)
+    label = quire ? "$(arith_label)_quire" : String(arith_label)
+    return seed == 0 ? label : "$(label)/seed$(seed)"
+end
 
 @everywhere begin
     using Lux
@@ -140,6 +146,14 @@ end
     "takum16"     => Takum{16, UInt16},
     "takum32"     => Takum{32, UInt32},
 )
+
+# The compute format of an arithmetic label, e.g. "posit8_2" for "posit8_2+fp32-sr"
+@everywhere arith_base_label(arith_label::AbstractString) =
+    String(first(split(chopsuffix(arith_label, SR_SUFFIX), "+")))
+
+# Whether a run uses the quire models: only with --posit-quires, and only for posit compute types
+@everywhere uses_quires(arith_label::AbstractString, posit_quires::Bool) =
+    posit_quires && get(ARITH_TYPES, arith_base_label(arith_label), Nothing) <: Posit
 
 
 @everywhere const MODEL_TYPES = Dict(
@@ -263,9 +277,10 @@ end
 =#
 @everywhere function benchmark_model(arith_label::String, opt, model::String, dataset::String;
                           epochs::Int=10, batch_size::Int=64, seed::Int=0,
-                          patience::Int=3, improvement_epsilon::AbstractFloat=0.001)
+                          patience::Int=3, improvement_epsilon::AbstractFloat=0.001,
+                          posit_quires::Bool=true)
                           
-    base_label = String(first(split(chopsuffix(arith_label, SR_SUFFIX), "+")))
+    base_label = arith_base_label(arith_label)
     T = get(ARITH_TYPES, base_label) do
         error("Unknown arithmetic type: $base_label. Valid options: $(join(keys(ARITH_TYPES), ", "))")
     end
@@ -276,9 +291,11 @@ end
         error("Unknown dataset: $dataset. Valid options: $(join(keys(DATASETS), ", "))")
     end
 
-    report_path = joinpath(RESULTS_DIR, model, dataset, run_label(arith_label, seed)) * "/"
+    use_quires = uses_quires(arith_label, posit_quires)
+    label = run_label(arith_label, seed, use_quires)
+    report_path = joinpath(RESULTS_DIR, model, dataset, label) * "/"
 
-    tag = "[$model/$dataset/$(run_label(arith_label, seed))]"
+    tag = "[$model/$dataset/$label]"
 
     mkpath(report_path)
     adaptor(m) = (Lux.LuxEltypeAdaptor{T}())(m)
@@ -295,7 +312,9 @@ end
     train_data_f, train_data_t, test_data_f, test_data_t = load_dataset(d)
     train_data_f, test_data_f = adaptor(train_data_f), adaptor(test_data_f)
 
-    model_built = m[1](size(train_data_t, 1), size(train_data_f, 3))
+    models = use_quires ? m[1](size(train_data_t, 1), size(train_data_f, 3), T) :
+                          m[1](size(train_data_t, 1), size(train_data_f, 3))
+    model_built = models[use_quires ? 2 : 1]
     loss = m[2]
 
     local reload_epoch, ps, st, train_state, opt_state, epochs_accuracy, bestAccModel, done, rng
@@ -464,14 +483,16 @@ function main()
     results = pmap(jobs; on_error = e -> "Job failed with error: $e \n") do job
         benchmark_model(job.arith, obtain_optimizer(job.arith, job.seed), job.model, job.dataset;
                         epochs=args["epochs"], batch_size=args["batch-size"], seed=job.seed,
-                        patience=args["patience"], improvement_epsilon=args["improvement-epsilon"])
+                        patience=args["patience"], improvement_epsilon=args["improvement-epsilon"],
+                        posit_quires=args["posit-quires"])
     end
 
 
     for (model, dataset) in unique(zip(model_list, dataset_list))
         report_path = joinpath(RESULTS_DIR, model, dataset) * "/"
         idx = [i for (i, j) in enumerate(jobs) if j.model == model && j.dataset == dataset]
-        labels = [run_label(jobs[i].arith, jobs[i].seed) for i in idx]
+        labels = [run_label(jobs[i].arith, jobs[i].seed, uses_quires(jobs[i].arith, args["posit-quires"]))
+                  for i in idx]
         logs_for = String.(results[idx])
         csv_log = CSVPrinter(report_path, labels)
         if !(csv_log == "") push!(logs_for, "\n~~~~\n" * csv_log) end
